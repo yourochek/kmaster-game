@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ClickMaster - кликер игра</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Roboto', sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(22, 34, 48, 0.65);
+            backdrop-filter: blur(4px);
+            border-radius: 72px;
+            padding: 20px 24px 32px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 215, 150, 0.25);
+        }
+
+        .game-card {
+            background: #1e2f3c;
+            border-radius: 48px;
+            padding: 28px 24px 38px;
+            text-align: center;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3), 0 12px 20px rgba(0, 0, 0, 0.3);
+            border-bottom: 3px solid #ffb347;
+        }
+
+        h1 {
+            margin: 0 0 8px 0;
+            font-size: 2.2rem;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #FFE6B0, #FFB347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 3px rgba(0,0,0,0.2);
+        }
+
+        .score-panel {
+            background: #0b1620;
+            border-radius: 100px;
+            padding: 12px 20px;
+            margin: 15px 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 20px;
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.6), 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .score-box, .best-box {
+            background: #00000055;
+            border-radius: 60px;
+            padding: 6px 18px;
+            flex: 1;
+        }
+
+        .score-label, .best-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #9bb7d0;
+        }
+
+        .score-value, .best-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1;
+            color: #FFD966;
+            text-shadow: 0 0 6px #ff9f2e;
+        }
+
+        .best-value {
+            color: #c0e0ff;
+            text-shadow: 0 0 3px #3a86ff;
+        }
+
+        .click-area {
+            margin: 18px 0 12px;
+        }
+
+        .click-btn {
+            background: radial-gradient(circle at 30% 25%, #ffcc66, #e67e22);
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.4), inset 0 -8px 0 #b45f1b, inset 0 2px 8px rgba(255,255,200,0.8);
+            transition: transform 0.07s linear, box-shadow 0.1s ease;
+            font-size: 4rem;
+            font-weight: bold;
+            color: #fff3cf;
+            text-shadow: 0 4px 8px #a55100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .click-btn:active {
+            transform: scale(0.94);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.5), inset 0 -3px 0 #b45f1b;
+        }
+
+        .click-effect {
+            animation: pop 0.2s ease-out;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); text-shadow: 0 0 0 gold; }
+            50% { transform: scale(1.12); text-shadow: 0 0 20px #ffbb44; }
+            100% { transform: scale(1); }
+        }
+
+        .upgrades {
+            background: #13212bcc;
+            border-radius: 48px;
+            padding: 16px 18px;
+            margin-top: 22px;
+            backdrop-filter: blur(4px);
+        }
+
+        .upgrade-title {
+            color: #ffe1a0;
+            font-weight: bold;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .upgrade-btn {
+            background: #2c4c5e;
+            border: none;
+            border-radius: 60px;
+            padding: 10px 18px;
+            margin: 5px 8px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: #f9eec1;
+            cursor: pointer;
+            transition: all 0.1s;
+            box-shadow: 0 4px 0 #0e2a2f;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .upgrade-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #0e2a2f;
+        }
+
+        .upgrade-btn.disabled {
+            opacity: 0.5;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        .reset-btn {
+            background: #3e2a2f;
+            border: none;
+            border-radius: 40px;
+            padding: 8px 22px;
+            margin-top: 14px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #ffbc8c;
+            cursor: pointer;
+            transition: 0.07s linear;
+            box-shadow: 0 3px 0 #201216;
+        }
+
+        .reset-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #201216;
+        }
+
+        .floating-number {
+            position: fixed;
+            pointer-events: none;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #FFD966;
+            text-shadow: 0 0 5px darkorange;
+            z-index: 1000;
+            animation: floatUp 0.8s forwards;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0px) scale(0.8);
+            }
+            70% {
+                opacity: 0.9;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-80px) scale(1.3);
+            }
+        }
+
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #89a9c4;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 550px) {
+            .click-btn {
+                width: 170px;
+                height: 170px;
+                font-size: 3rem;
+            }
+            .score-value, .best-value {
+                font-size: 1.8rem;
+            }
+            .game-card {
+                padding: 18px 16px 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-card">
+        <h1>⚡ CLICK MASTER ⚡</h1>
+        <div class="score-panel">
+            <div class="score-box">
+                <div class="score-label">ОЧКИ</div>
+                <div class="score-value" id="scoreValue">0</div>
+            </div>
+            <div class="best-box">
+                <div class="best-label">РЕКОРД</div>
+                <div class="best-value" id="bestValue">0</div>
+            </div>
+        </div>
+
+        <div class="click-area">
+            <button class="click-btn" id="clickButton">🔘</button>
+        </div>
+
+        <div class="upgrades">
+            <div class="upgrade-title">
+                🛠️ УЛУЧШЕНИЯ 🛠️
+            </div>
+            <div>
+                <button class="upgrade-btn" id="upgradeAutoBtn">
+                    🤖 Автокликер <span id="autoCount">0</span> | 🧾 цена: <span id="autoPrice">20</span>
+                </button>
+                <button class="upgrade-btn" id="upgradeMultiBtn">
+                    💥 Множитель x<span id="multiplierLevel">1</span> | цена: <span id="multiPrice">50</span>
+                </button>
+            </div>
+        </div>
+        <div>
+            <button class="reset-btn" id="resetBtn">⟳ СБРОС ПРОГРЕССА ⟳</button>
+        </div>
+        <footer>💡 Тапай по кругу | Авто-клик каждую секунду</footer>
+    </div>
+</div>
+
+<script>
+    // ----- ИГРОВОЕ СОСТОЯНИЕ -----
+    let score = 0;
+    let bestScore = 0;
+    let autoClickers = 0;       // количество автокликеров
+    let multiplier = 1;         // текущий множитель очков за клик
+    let baseClickValue = 1;
+
+    // цены (динамически растущие)
+    let autoPrice = 20;
+    let multiPrice = 50;
+
+    // DOM элементы
+    const scoreEl = document.getElementById('scoreValue');
+    const bestEl = document.getElementById('bestValue');
+    const clickBtn = document.getElementById('clickButton');
+    const upgradeAutoBtn = document.getElementById('upgradeAutoBtn');
+    const upgradeMultiBtn = document.getElementById('upgradeMultiBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const autoCountSpan = document.getElementById('autoCount');
+    const autoPriceSpan = document.getElementById('autoPrice');
+    const multiplierLevelSpan = document.getElementById('multiplierLevel');
+    const multiPriceSpan = document.getElementById('multiPrice');
+
+    // Функция обновления UI (очки, рекорд, цены, множитель)
+    function updateUI() {
+        scoreEl.innerText = Math.floor(score);
+        if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem('clickMasterBest', bestScore);
+            bestEl.innerText = Math.floor(bestScore);
+        } else {
+            bestEl.innerText = Math.floor(bestScore);
+        }
+
+        autoCountSpan.innerText = autoClickers;
+        autoPriceSpan.innerText = autoPrice;
+        multiplierLevelSpan.innerText = multiplier;
+        multiPriceSpan.innerText = multiPrice;
+
+        // Визуальное состояние кнопок (блокировка если не хватает очков)
+        if (score >= autoPrice) {
+            upgradeAutoBtn.classList.remove('disabled');
+        } else {
+            upgradeAutoBtn.classList.add('disabled');
+        }
+
+        if (score >= multiPrice) {
+            upgradeMultiBtn.classList.remove('disabled');
+        } else {
+            upgradeMultiBtn.classList.add('disabled');
+        }
+    }
+
+    // Сохранить рекорд в localStorage
+    function loadBestFromStorage() {
+        const savedBest = localStorage.getItem('clickMasterBest');
+        if (savedBest !== null && !isNaN(parseInt(savedBest))) {
+            bestScore = parseInt(savedBest);
+            bestEl.innerText = bestScore;
+        } else {
+            bestScore = 0;
+            bestEl.innerText = '0';
+        }
+    }
+
+    // Эффект "всплывающее число" при клике / авто-клике
+    function showFloatingNumber(value, x, y, isAuto = false) {
+        const floatDiv = document.createElement('div');
+        floatDiv.className = 'floating-number';
+        let displayValue = value;
+        if (value > 0) displayValue = `+${value}`;
+        floatDiv.innerText = displayValue;
+        // стиль зависит от типа: авто-кликеры чуть бледнее
+        if (isAuto) {
+            floatDiv.style.color = '#aad4ff';
+            floatDiv.style.textShadow = '0 0 3px #0077ff';
+            floatDiv.style.fontSize = '1.5rem';
+        } else {
+            floatDiv.style.color = '#FFD966';
+            floatDiv.style.fontWeight = 'bold';
+        }
+        // привязываем к позиции мыши/клика, если передан x,y, иначе по центру кнопки
+        if (x && y) {
+            floatDiv.style.left = `${x - 25}px`;
+            floatDiv.style.top = `${y - 35}px`;
+        } else {
+            // fallback позиция - над кнопкой (усредненная)
+            const btnRect = clickBtn.getBoundingClientRect();
+            const centerX = btnRect.left + btnRect.width / 2;
+            const centerY = btnRect.top - 10;
+            floatDiv.style.left = `${centerX - 25}px`;
+            floatDiv.style.top = `${centerY}px`;
+        }
+        document.body.appendChild(floatDiv);
+        setTimeout(() => {
+            if (floatDiv && floatDiv.remove) floatDiv.remove();
+        }, 800);
+    }
+
+    // Добавить очки с учетом множителя и отображением эффекта (опционально координаты)
+    function addPoints(amount, event = null, isAuto = false) {
+        if (amount <= 0) return;
+        const pointsToAdd = amount;
+        const newScore = score + pointsToAdd;
+        score = newScore;
+
+        // эффект всплывающего числа, если есть event (клик мышью) - берем координаты
+        if (event && event.clientX && event.clientY && !isAuto) {
+            showFloatingNumber(pointsToAdd, event.clientX, event.clientY, false);
+        } else if (!isAuto) {
+            // ручной клик без координат (например тач?)
+            const btnRect = clickBtn.getBoundingClientRect();
+            showFloatingNumber(pointsToAdd, btnRect.left + btnRect.width/2, btnRect.top + btnRect.height/2, false);
+        } else if (isAuto) {
+            // авто-кликеры создают всплывающее сообщение над кнопкой или в рандомной зоне
+            const btnRect = clickBtn.getBoundingClientRect();
+            showFloatingNumber(pointsToAdd, btnRect.left + btnRect.width/2 + (Math.random() * 30 - 15), btnRect.top - 15, true);
+        }
+
+        updateUI();
+    }
+
+    // Ручной клик
+    function handleManualClick(event) {
+        let clickGain = baseClickValue * multiplier;
+        addPoints(clickGain, event, false);
+
+        // анимация нажатия на кнопку (добавляем эффект pop)
+        clickBtn.classList.add('click-effect');
+        setTimeout(() => {
+            clickBtn.classList.remove('click-effect');
+        }, 150);
+    }
+
+    // Купить автокликер
+    function buyAutoClicker() {
+        if (score >= autoPrice) {
+            score -= autoPrice;
+            autoClickers++;
+            // цена увеличивается: новая цена = базовая + (кол-во авто * 5)
+            autoPrice = Math.floor(20 + autoClickers * 7);
+            updateUI();
+
+            // приятная обратная связь
+            triggerUpgradeFeedback(upgradeAutoBtn);
+        } else {
+            shakeNoMoney(upgradeAutoBtn);
+        }
+    }
+
+    // Купить множитель (увеличивает множитель на 1)
+    function buyMultiplier() {
+        if (score >= multiPrice) {
+            score -= multiPrice;
+            multiplier++;
+            // цена растет квадратично: 50 * уровень
+            multiPrice = Math.floor(50 + (multiplier-1) * 35);
+            updateUI();
+            triggerUpgradeFeedback(upgradeMultiBtn);
+        } else {
+            shakeNoMoney(upgradeMultiBtn);
+        }
+    }
+
+    // Визуальная обратная связь при покупке
+    function triggerUpgradeFeedback(btn) {
+        btn.style.transform = 'scale(0.96)';
+        setTimeout(() => {
+            btn.style.transform = '';
+        }, 100);
+        // маленькая "зеленая" вспышка
+        btn.style.backgroundColor = '#4c8b5e';
+        setTimeout(() => {
+            btn.style.backgroundColor = '';
+        }, 150);
+    }
+
+    function shakeNoMoney(btn) {
+        btn.style.transform = 'translateX(4px)';
+        setTimeout(() => {
+            btn.style.transform = '';
+        }, 80);
+        btn.style.backgroundColor = '#7a3e42';
+        setTimeout(() => {
+            btn.style.backgroundColor = '';
+        }, 150);
+    }
+
+    // Сброс прогресса (очистка очков, авто, множителя, цен)
+    function resetGame() {
+        if (confirm('🔄 Сбросить весь прогресс? Очки, улучшения и автокликеры обнулятся. Рекорд останется.')) {
+            score = 0;
+            autoClickers = 0;
+            multiplier = 1;
+            autoPrice = 20;
+            multiPrice = 50;
+            updateUI();
+            // очистка локального рекорда по желанию? НЕТ, рекорд остаётся по задумке, но можно дополнить, если юзер захочет.
+            // Однако рекорд остается в localStorage, обнулять его не будем (это challenge игрока).
+            // Но если очки меньше рекорда - ок, рекорд останется старым.
+            // Доп. эфффект
+            const msg = document.createElement('div');
+            msg.innerText = '✨ Прогресс сброшен ✨';
+            msg.style.position = 'fixed';
+            msg.style.bottom = '30%';
+            msg.style.left = '50%';
+            msg.style.transform = 'translateX(-50%)';
+            msg.style.backgroundColor = '#000000aa';
+            msg.style.color = '#ffd58c';
+            msg.style.padding = '8px 18px';
+            msg.style.borderRadius = '60px';
+            msg.style.fontWeight = 'bold';
+            msg.style.zIndex = '999';
+            msg.style.backdropFilter = 'blur(6px)';
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 1500);
+        }
+    }
+
+    // --- АВТОКЛИКЕР (интервал) ---
+    let autoInterval = null;
+    function startAutoClickerLoop() {
+        if (autoInterval) clearInterval(autoInterval);
+        autoInterval = setInterval(() => {
+            if (autoClickers > 0) {
+                // каждый тик: каждый автокликер приносит базовый доход * текущий множитель? 
+                // Логика: каждый автокликер добавляет базовое значение (1) * множитель за тик (каждую секунду)
+                // То есть суммарно: autoClickers * (baseClickValue * multiplier)
+                const autoGain = autoClickers * (baseClickValue * multiplier);
+                if (autoGain > 0) {
+                    addPoints(autoGain, null, true);
+                }
+            }
+        }, 1000);
+    }
+
+    // Обновление авто-клика при изменении количества или множителя, но интервал уже работает, ничего менять не надо.
+    // Но для синхронизации, если нужно пересоздавать не будем, всё ок. Очки добавляются динамически.
+    // Один момент: при множителе 0 не бывает, множитель всегда минимум 1.
+
+    // Сохранять прогресс при закрытии страницы? (доп фича: сохранять всё в localStorage чтобы не терять)
+    function saveFullProgress() {
+        const saveData = {
+            score: score,
+            autoClickers: autoClickers,
+            multiplier: multiplier,
+            autoPrice: autoPrice,
+            multiPrice: multiPrice,
+            bestScore: bestScore   // bestScore уже обновляется, но сохраним
+        };
+        localStorage.setItem('clickMasterSave', JSON.stringify(saveData));
+    }
+
+    function loadFullProgress() {
+        const raw = localStorage.getItem('clickMasterSave');
+        if (!raw) return false;
+        try {
+            const data = JSON.parse(raw);
+            if (typeof data.score === 'number') score = data.score;
+            if (typeof data.autoClickers === 'number') autoClickers = data.autoClickers;
+            if (typeof data.multiplier === 'number') multiplier = data.multiplier;
+            if (typeof data.autoPrice === 'number') autoPrice = data.autoPrice;
+            if (typeof data.multiPrice === 'number') multiPrice = data.multiPrice;
+            if (typeof data.bestScore === 'number') bestScore = data.bestScore;
+            updateUI();
+            return true;
+        } catch(e) { return false; }
+    }
+
+    // Очистка полного сохранения (для сброса всего вместе с рекордом - дополнительная опция через кнопку?)
+    // Но у нас resetBtn сбрасывает игру, но оставляет рекорд. Сделаем специальный жест: двойной тап по рекорду?
+    // Чтобы не перегружать, но добавим функцию полного сброса (секретную) в консоль для гибкости. Но для удобства пользователя:
+    // Добавим полный сброс через долгое нажатие на кнопку сброса (альтернатива). 
+    let resetLongPressTimer = null;
+    resetBtn.addEventListener('mousedown', () => {
+        resetLongPressTimer = setTimeout(() => {
+            if (confirm('🔴 ПОЛНЫЙ СБРОС (включая рекорд)? Это удалит рекорд навсегда!')) {
+                localStorage.removeItem('clickMasterBest');
+                localStorage.removeItem('clickMasterSave');
+                score = 0;
+                autoClickers = 0;
+                multiplier = 1;
+                autoPrice = 20;
+                multiPrice = 50;
+                bestScore = 0;
+                updateUI();
+                localStorage.setItem('clickMasterBest', '0');
+                alert('🏆 Рекорд и прогресс полностью обнулены');
+            }
+            resetLongPressTimer = null;
+        }, 800);
+    });
+    resetBtn.addEventListener('mouseup', () => {
+        if (resetLongPressTimer) {
+            clearTimeout(resetLongPressTimer);
+            resetLongPressTimer = null;
+        }
+    });
+    resetBtn.addEventListener('mouseleave', () => {
+        if (resetLongPressTimer) {
+            clearTimeout(resetLongPressTimer);
+            resetLongPressTimer = null;
+        }
+    });
+
+    // Сохраняем прогресс при любом изменении (score, upgrade) через перехват addPoints и покупки.
+    // Будем вызывать saveFullProgress после каждого изменения состояния.
+    function autoSave() {
+        saveFullProgress();
+    }
+
+    // Переопределим функции, чтобы сохраняли
+    const origAddPoints = addPoints;
+    window.addPoints = function(amount, ev, isAuto) {
+        origAddPoints(amount, ev, isAuto);
+        autoSave();
+    };
+    addPoints = function(amount, ev, isAuto) {
+        origAddPoints(amount, ev, isAuto);
+        autoSave();
+    };
+
+    // Обернем покупки
+    const origBuyAuto = buyAutoClicker;
+    const origBuyMulti = buyMultiplier;
+    buyAutoClicker = function() {
+        origBuyAuto();
+        autoSave();
+        updateUI();
+    };
+    buyMultiplier = function() {
+        origBuyMulti();
+        autoSave();
+        updateUI();
+    };
+    // сброс стандартный тоже сохраняет состояние (но сброс - вызываем сохранение после)
+    const origReset = resetGame;
+    resetGame = function() {
+        origReset();
+        autoSave();
+    };
+    window.buyAutoClicker = buyAutoClicker;
+    window.buyMultiplier = buyMultiplier;
+    window.resetGame = resetGame;
+
+    // Инициализация и загрузка сохранения
+    loadBestFromStorage();
+    const loaded = loadFullProgress();
+    if (!loaded) {
+        // дефолтные значения
+        score = 0;
+        autoClickers = 0;
+        multiplier = 1;
+        autoPrice = 20;
+        multiPrice = 50;
+        updateUI();
+    } else {
+        updateUI();
+        // после загрузки убедимся, что рекорд синхронизирован (если текущий score выше best)
+        if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem('clickMasterBest', bestScore);
+            bestEl.innerText = bestScore;
+        }
+    }
+
+    // Привязка событий
+    clickBtn.addEventListener('click', (e) => {
+        handleManualClick(e);
+        autoSave();
+    });
+    upgradeAutoBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        buyAutoClicker();
+    });
+    upgradeMultiBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        buyMultiplier();
+    });
+    resetBtn.addEventListener('click', (e) => {
+        if (!resetLongPressTimer) {
+            resetGame();
+        }
+    });
+
+    // Запускаем цикл автокликера
+    startAutoClickerLoop();
+
+    // Сохраняем при выходе со страницы
+    window.addEventListener('beforeunload', () => {
+        saveFullProgress();
+    });
+
+    // Небольшой фикс для мобильных устройств, чтобы touch не вызывал зум
+    clickBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        handleManualClick(e);
+        autoSave();
+    });
+    // просто для красоты - анимация на тач
+    console.log('Игра ClickMaster готова! Удачных кликов 👑');
+</script>
+</body>
+</html>
